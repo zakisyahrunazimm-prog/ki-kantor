@@ -38,15 +38,14 @@ export default async function handler(req, res) {
     );
 
     const data = await response.json();
-
     const reply =
       data?.candidates?.[0]?.content?.parts?.[0]?.text ||
-      'Mohon maaf, saya sedang tidak bisa menjawab.';
+      JSON.stringify(data);
 
     return res.status(200).json({ reply });
   } catch (error) {
     return res.status(500).json({
-      reply: 'Mohon maaf, saya sedang tidak bisa menjawab.',
+      reply: error.message,
     });
   }
 }
