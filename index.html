@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KI KANTOR</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#0b0b12;color:#fff;min-height:100vh;display:flex;justify-content:center;align-items:center;padding:12px}
+.app{width:100%;max-width:420px;background:#12121c;border-radius:24px;overflow:hidden;box-shadow:0 0 40px rgba(139,92,246,.25)}
+.header{padding:20px;text-align:center;background:linear-gradient(135deg,#1a1a2e,#2a1a4a)}
+.avatar{width:90px;height:90px;margin:0 auto 10px;border-radius:50%;background:#222;display:flex;align-items:center;justify-content:center;font-size:42px;border:3px solid #8b5cf6;animation:idle 3s infinite}
+@keyframes idle{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.name{font-size:20px;font-weight:bold}
+.status{font-size:13px;color:#4ade80;margin-top:4px}
+.chat{height:420px;padding:16px;overflow-y:auto;background:#0f0f18}
+.msg{margin-bottom:12px;max-width:85%}
+.msg.ai{margin-right:auto}
+.msg.user{margin-left:auto;text-align:right}
+.bubble{padding:12px 14px;border-radius:16px;font-size:14px;line-height:1.4}
+.ai .bubble{background:#1f1f2e;border-bottom-left-radius:4px}
+.user .bubble{background:#7c3aed;border-bottom-right-radius:4px}
+.input{display:flex;padding:12px;gap:8px;background:#12121c;border-top:1px solid #222}
+input{flex:1;padding:12px;border-radius:999px;border:1px solid #333;background:#1a1a26;color:#fff;outline:none}
+button{border:none;border-radius:999px;padding:0 16px;background:#7c3aed;color:#fff;font-weight:bold}
+.mic{width:48px;height:48px;padding:0}
+.mic.active{background:#ef4444;animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="avatar">👨‍💼</div>
+    <div class="name">KI KANTOR</div>
+    <div class="status">● Sedang Bertugas</div>
+  </div>
+  <div class="chat" id="chat">
+    <div class="msg ai">
+      <div class="bubble">Selamat siang, saya KI KANTOR. Ada yang bisa saya bantu?</div>
+    </div>
+  </div>
+  <div class="input">
+    <input id="text" placeholder="Ketik pesan..." autocomplete="off">
+    <button class="mic" id="mic">🎤</button>
+    <button id="send">Kirim</button>
+  </div>
+</div>
+
+<script>
+const chat=document.getElementById('chat');
+const text=document.getElementById('text');
+const send=document.getElementById('send');
+const mic=document.getElementById('mic');
+
+function addMsg(t,who='ai'){
+  const d=document.createElement('div');
+  d.className='msg '+who;
+  d.innerHTML='<div class="bubble">'+t+'</div>';
+  chat.appendChild(d);
+  chat.scrollTop=chat.scrollHeight;
+}
+
+function speak(t){
+  if(!('speechSynthesis' in window)) return;
+  const u=new SpeechSynthesisUtterance(t);
+  u.lang='id-ID';
+  window.speechSynthesis.speak(u);
+}
+
+async function kirim(){
+  const v=text.value.trim();
+  if(!v) return;
+  addMsg(v,'user');
+  text.value='';
+  addMsg('Sedang memproses...','ai');
+
+  try{
+    const res=await fetch('/api/chat',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({message:v})
+    });
+    const data=await res.json();
+    chat.lastChild.remove();
+    addMsg(data.reply,'ai');
+    speak(data.reply);
+  }catch(e){
+    chat.lastChild.remove();
+    addMsg('Mohon maaf, saya sedang gangguan. Coba lagi ya.','ai');
+  }
+}
+
+send.onclick=kirim;
+text.onkeydown=e=>{if(e.key==='Enter')kirim()};
+
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR){
+  const rec=new SR();
+  rec.lang='id-ID';
+  rec.continuous=false;
+  mic.onclick=()=>{
+    rec.start();
+    mic.classList.add('active');
+  };
+  rec.onresult=e=>{
+    text.value=e.results[0][0].transcript;
+  };
+  rec.onend=()=>mic.classList.remove('active');
+}else{
+  mic.style.display='none';
+}
+</script>
+</body>
+</html>
